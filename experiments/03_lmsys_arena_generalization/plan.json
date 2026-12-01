@@ -1,0 +1,28 @@
+{
+  "slug": "03_lmsys_arena_generalization",
+  "title": "Does the learned router generalize beyond MT-Bench?",
+  "question": "Does the MiniLM+LogReg complexity classifier trained on MT-Bench generalize to real user conversations from LMSYS Chatbot Arena, or did it overfit to MT-Bench's narrow category structure?",
+  "hypothesis": "AUC will drop substantially (from 0.94 to somewhere in 0.65-0.80) because MT-Bench prompts are stylized and category-balanced while Arena prompts are messy, multilingual, and chat-shaped. If the drop is small, the classifier is a credible production component; if it collapses to near-random, the heuristic-vs-learned comparison in exp 02 was misleadingly favorable to the learned baseline.",
+  "method": "Load ~1000 prompts from lmsys/lmsys-chat-1m (first turn only, English-filtered, dedup). Since Arena has no 'complexity' label, derive a proxy from the model-tier that won the pairwise comparison (GPT-4-class win -> harder, small-model win or tie -> easier) following RouteLLM's labeling strategy. Train MiniLM+LogReg on MT-Bench (as in exp 02), evaluate on the Arena proxy labels. Also train on Arena and evaluate on MT-Bench for the reverse direction. Report AUC in both directions plus a confusion-matrix breakdown by prompt length bucket.",
+  "dataset": "lmsys/lmsys-chat-1m from HuggingFace (streaming, take first ~1000 English single-turn prompts with model_a/model_b labels); MT-Bench prompts reused from exp 01.",
+  "metrics": [
+    "AUC on Arena (trained on MT-Bench)",
+    "AUC on MT-Bench (trained on Arena)",
+    "AUC by prompt-length quartile"
+  ],
+  "requirements": [
+    "datasets",
+    "sentence-transformers",
+    "scikit-learn",
+    "matplotlib",
+    "numpy",
+    "pandas"
+  ],
+  "expected_artifacts": [
+    "experiments/03_lmsys_arena_generalization/results.json",
+    "experiments/03_lmsys_arena_generalization/cross_eval.png",
+    "experiments/03_lmsys_arena_generalization/findings.md"
+  ],
+  "expected_runtime_seconds": 240,
+  "why_this_next": "The README explicitly flags 'run the same experiment on a more realistic distribution (LMSYS Arena)' as a next step, and exp 02's 0.94 AUC is suspiciously high on 80 category-balanced prompts. Cross-domain generalization is the honest stress test before recommending the learned classifier replace the heuristic in production \u2014 exactly the failure-mode-hunting the README promises."
+}
